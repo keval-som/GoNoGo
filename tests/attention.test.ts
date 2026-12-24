@@ -10,6 +10,8 @@ const assess = (overrides: Partial<typeof base> = {}) => assessAttention({ ...ba
 
 describe('deterministic attention rules', () => {
   it('uses the agent calendar date, including across midnight and DST', () => {
+    expect(calendarDate(new Date('2026-12-25T05:30:00Z'), 'America/New_York')).toBe('2026-12-25');
+    expect(calendarDate(new Date('2026-07-01T04:30:00Z'), 'America/New_York')).toBe('2026-07-01');
     expect(calendarDate(new Date('2026-12-25T02:00:00Z'), zone)).toBe('2026-12-24');
     expect(assessAttention({ ...base, nextTask: { dueDate: '2026-12-24' } }, new Date('2026-12-25T02:00:00Z'), zone).reasons).toContain('task_today');
     const spring = assessAttention({ ...base, stage: 'new_lead', stageEnteredAt: new Date('2026-03-07T18:00:00Z'), lastActivityAt: new Date('2026-03-07T18:00:00Z'), nextTask: null }, new Date('2026-03-09T17:00:00Z'), zone);

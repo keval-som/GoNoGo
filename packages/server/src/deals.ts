@@ -2,7 +2,7 @@ import { activities, deals, getDb, properties, tasks, users } from '@gonogo/data
 import { and, desc, eq } from 'drizzle-orm';
 import { assessAttention, compareAttention } from './attention';
 import { prepareQuickUpdate } from './quick-update';
-import { calendarDate, canEditDeal, canReadDeal, isTerminal, prepareStageChange, requireActive, requireDate, requiredText, STAGE_LABELS, WorkflowError, type StageChange } from './workflow';
+import { calendarDate, canEditDeal, canReadDeal, isTerminal, prepareDealChange, prepareStageChange, requireActive, requireDate, requiredText, STAGE_LABELS, WorkflowError, type StageChange, type StageFields } from './workflow';
 
 type Db = ReturnType<typeof getDb>;
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
@@ -34,32 +34,37 @@ export async function listDealsForViewer(actorId: string, now = new Date()) {
   return rows.map((row) => ({ ...row, id: row.deal.id, attention: assessAttention({ ...row.deal, nextTask: row.nextTask }, now, row.agent.timezone) })).sort(compareAttention);
 }
 
-export async function getDealHistory(actorId: string, dealId: string) {
+export async function getDealHistory(actorId: string, dealId: string, limit?: number) {
   const db = getDb();
   const actor = await getActor(db, actorId);
   const [deal] = await db.select({ agentId: deals.agentId }).from(deals).where(eq(deals.id, dealId));
   if (!deal || !canReadDeal(actor, deal.agentId)) throw new WorkflowError('not_found', 'Deal not found.');
-  return db.select({ activity: activities, author: users.name }).from(activities)
+  const query = db.select({ activity: activities, author: users.name }).from(activities)
     .innerJoin(users, eq(activities.userId, users.id)).where(eq(activities.dealId, dealId))
     .orderBy(desc(activities.createdAt), desc(activities.id));
+  return limit === undefined ? query : query.limit(limit);
 }
 
 export async function changeDealStage(actorId: string, dealId: string, input: StageChange, now = new Date()) {
   return getDb().transaction(async (tx) => {
     const { deal, actor } = await lockOwnedDeal(tx, actorId, dealId);
     const next = prepareStageChange(deal, input, calendarDate(now, actor.timezone));
+    return applyStageChange(tx, actor.id, dealId, deal, next, now);
+  });
+}
+
+async function applyStageChange(tx: Tx, actorId: string, dealId: string, deal: StageFields, next: StageFields, now: Date) {
     const [updated] = await tx.update(deals).set({ ...next, stageEnteredAt: now, lastActivityAt: now, updatedAt: now }).where(eq(deals.id, dealId)).returning();
     const cancelledTasks = isTerminal(next.stage)
       ? await tx.update(tasks).set({ status: 'cancelled' }).where(pendingFor(dealId)).returning({ id: tasks.id }) : [];
     await tx.insert(activities).values({
-      dealId, userId: actor.id, type: 'stage_changed', createdAt: now,
+      dealId, userId: actorId, type: 'stage_changed', createdAt: now,
       description: `${STAGE_LABELS[deal.stage]} → ${STAGE_LABELS[next.stage]}`,
       metadata: { from: deal.stage, to: next.stage, previousOfferAmount: deal.offerAmount, previousContractAmount: deal.contractAmount,
         previousClosingDate: deal.closingDate, offerAmount: next.offerAmount, contractAmount: next.contractAmount,
         closingDate: next.closingDate, lostReason: next.lostReason, cancelledTaskIds: cancelledTasks.map((t) => t.id) },
     });
     return updated;
-  });
 }
 
 export async function addDealNote(actorId: string, dealId: string, note: string, now = new Date()) {
@@ -114,11 +119,26 @@ async function completeTask(tx: Tx, actorId: string, dealId: string, taskId: str
 }
 
 export async function saveQuickUpdate(actorId: string, dealId: string, input: Parameters<typeof prepareQuickUpdate>[0], now = new Date()) {
-  const { note, next, completeTaskId } = prepareQuickUpdate(input);
+  const { note, next, completeTaskId, dealChange, expectedStage } = prepareQuickUpdate(input);
   return getDb().transaction(async (tx) => {
     const { actor, deal } = await lockOwnedDeal(tx, actorId, dealId);
     requireActive(deal.stage);
+    if (dealChange && expectedStage !== deal.stage) throw new WorkflowError('conflict', 'The deal stage has changed. Review the update again.');
+    const nextDeal = dealChange ? prepareDealChange(deal, dealChange, calendarDate(now, actor.timezone)) : null;
     if (completeTaskId) await completeTask(tx, actor.id, dealId, completeTaskId, now);
+    if (nextDeal) {
+      if (nextDeal.stage !== deal.stage) await applyStageChange(tx, actor.id, dealId, deal, nextDeal, now);
+      else if (nextDeal.offerAmount !== deal.offerAmount || nextDeal.contractAmount !== deal.contractAmount || nextDeal.closingDate !== deal.closingDate) {
+        await tx.update(deals).set({ ...nextDeal, updatedAt: now }).where(eq(deals.id, dealId));
+        const changes = [
+          nextDeal.offerAmount !== deal.offerAmount && `Offer: $${deal.offerAmount} to $${nextDeal.offerAmount}`,
+          nextDeal.contractAmount !== deal.contractAmount && `Contract: $${deal.contractAmount} to $${nextDeal.contractAmount}`,
+          nextDeal.closingDate !== deal.closingDate && `Closing: ${deal.closingDate} to ${nextDeal.closingDate}`,
+        ].filter(Boolean).join('; ');
+        await tx.insert(activities).values({ dealId, userId: actor.id, type: nextDeal.offerAmount !== deal.offerAmount ? 'offer_updated' : 'note', description: changes, createdAt: now,
+          metadata: { previousOfferAmount: deal.offerAmount, previousContractAmount: deal.contractAmount, previousClosingDate: deal.closingDate, offerAmount: nextDeal.offerAmount, contractAmount: nextDeal.contractAmount, closingDate: nextDeal.closingDate } });
+      }
+    }
     if (next) await scheduleTask(tx, actor.id, dealId, next.title, next.dueDate, now);
     await tx.insert(activities).values({ dealId, userId: actor.id, type: 'note', description: note, createdAt: now });
     await tx.update(deals).set({ lastActivityAt: now, updatedAt: now }).where(eq(deals.id, dealId));

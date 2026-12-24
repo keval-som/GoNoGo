@@ -137,6 +137,11 @@ input:not([type='hidden']), textarea, select { width: 100%; min-width: 0; min-he
 .form-feedback { font-size: 13px; font-weight: 650; color: #28613e; }
 .form-feedback.error { color: #9b352e; }
 .quick-suggestion { border: 1px solid #cddfd0; background: #f5f8f4; border-radius: 10px; padding: 12px; font-size: 14px; overflow-wrap: anywhere; }
+.quick-suggestion h3, .copilot-choice h3 { font-size: 14px; font-weight: 700; margin-bottom: 5px; }
+.quick-suggestion ul { padding-left: 18px; list-style: disc; }
+.quick-suggestion li { margin: 4px 0; }
+.copilot-choice { background: #fff; border: 1px solid var(--line); border-radius: 9px; padding: 12px; font-size: 14px; overflow-wrap: anywhere; min-width: 0; }
+.copilot-choice p { line-height: 1.45; }
 .form-stack label.quick-check { flex-direction: row; align-items: center; gap: 10px; padding: 9px 0; }
 .quick-check input[type="checkbox"] { width: 20px; height: 20px; min-height: 0; flex-shrink: 0; accent-color: #315a45; }
 .details-list { display: grid; gap: 10px; }

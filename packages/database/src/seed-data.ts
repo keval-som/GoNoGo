@@ -10,7 +10,7 @@ export interface SeedProperty {
   rent_estimate_monthly: number; days_listed: number; status: string; source: string;
 }
 
-const timezone = 'America/Chicago';
+const timezone = 'America/New_York';
 const day = 86_400_000;
 const seedId = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const alexProperties = new Set(['P006', 'P007', 'P013', 'P014', 'P020', 'P024', 'P025', 'P028']);

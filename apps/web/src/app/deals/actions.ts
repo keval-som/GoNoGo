@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { addDealNote, calendarDate, changeDealStage, completeNextAction, interpretNote, requireActive, requiredText, saveQuickUpdate, setNextAction, STAGES, WorkflowError, type NoteSuggestion, type Stage } from '@gonogo/server';
+import { addDealNote, calendarDate, changeDealStage, completeNextAction, getDealHistory, interpretNote, requireActive, requiredText, saveQuickUpdate, setNextAction, STAGES, WorkflowError, type NoteSuggestion, type Stage } from '@gonogo/server';
 import { DEMO_AGENT, loadAgentDeals } from '@/lib/agent';
 
 export type ActionState = { status: 'idle' | 'success' | 'error'; message: string };
@@ -20,7 +20,11 @@ export async function saveDealAction(dealId: string, _previous: ActionState, for
       case 'quick-update': {
         const completeTaskId = field(form, 'completeTaskId') || undefined;
         if (completeTaskId && !uuid.test(completeTaskId)) throw new WorkflowError('invalid', 'Invalid task.');
-        await saveQuickUpdate(DEMO_AGENT.id, dealId, { note: field(form, 'note'), title: field(form, 'title'), dueDate: field(form, 'dueDate'), completeTaskId });
+        const to = field(form, 'quickStage') as Stage;
+        const expectedStage = field(form, 'expectedStage') as Stage;
+        if (to && (!STAGES.includes(to) || !STAGES.includes(expectedStage))) throw new WorkflowError('invalid', 'Choose a valid stage.');
+        const dealChange = to ? { to, offerAmount: field(form, 'quickOffer') || undefined, contractAmount: field(form, 'quickContract') || undefined, closingDate: field(form, 'quickClosing') || undefined, lostReason: field(form, 'quickLostReason') || undefined } : undefined;
+        await saveQuickUpdate(DEMO_AGENT.id, dealId, { note: field(form, 'note'), title: field(form, 'title'), dueDate: field(form, 'dueDate'), completeTaskId, dealChange, expectedStage });
         message = 'Update saved.'; break;
       }
       case 'schedule':
@@ -54,15 +58,18 @@ export async function saveDealAction(dealId: string, _previous: ActionState, for
   return { status: 'success', message };
 }
 
-export async function suggestDealNote(dealId: string, note: string): Promise<{ suggestion: NoteSuggestion } | { error: string }> {
+export async function suggestDealNote(dealId: string, note: string): Promise<{ suggestion: NoteSuggestion; reviewedStage: Stage; reviewedTaskId: string | null; reviewedTaskTitle: string | null } | { error: string }> {
   if (!uuid.test(dealId)) return { error: 'Invalid deal.' };
-  if (!process.env.GEMINI_API_KEY) return { error: 'AI suggestions are not configured. You can save manually.' };
+  if (!process.env.ANTHROPIC_API_KEY) return { error: 'AI suggestions are not configured. You can save manually.' };
   try {
     const text = requiredText(note, 'Note', 4000);
     const row = (await loadAgentDeals()).find((item) => item.id === dealId);
     if (!row) throw new WorkflowError('not_found', 'Deal not found.');
     requireActive(row.deal.stage);
-    return { suggestion: await interpretNote({ note: text, stage: row.deal.stage, today: calendarDate(new Date(), row.agent.timezone) }, process.env.GEMINI_API_KEY) };
+    const history = (await getDealHistory(DEMO_AGENT.id, dealId, 6)).map(({ activity }) => ({ date: calendarDate(activity.createdAt, row.agent.timezone), type: activity.type, description: activity.description.slice(0, 500) }));
+    return { reviewedStage: row.deal.stage, reviewedTaskId: row.nextTask?.id ?? null, reviewedTaskTitle: row.nextTask?.title ?? null, suggestion: await interpretNote({ note: text, stage: row.deal.stage, timezone: row.agent.timezone, today: calendarDate(new Date(), row.agent.timezone),
+      pendingAction: row.nextTask ? { title: row.nextTask.title, dueDate: row.nextTask.dueDate } : null,
+      offerAmount: row.deal.offerAmount, contractAmount: row.deal.contractAmount, closingDate: row.deal.closingDate, history }, process.env.ANTHROPIC_API_KEY) };
   } catch (error) {
     return { error: error instanceof WorkflowError ? error.message : 'AI suggestion unavailable. Try again or save manually.' };
   }

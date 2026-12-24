@@ -1,6 +1,6 @@
 # Deal workflow and attention rules
 
-The server owns these rules. No AI is involved in ranking or changing stages. The thresholds are initial product defaults, not industry standards; adjust them in `packages/server/src/attention.ts` after agent feedback.
+The server owns these rules. AI can recommend changes for review, but only the agent can approve them; priority and permitted transitions remain deterministic. The thresholds are initial product defaults, not industry standards; adjust them in `packages/server/src/attention.ts` after agent feedback.
 
 ## Stages
 
@@ -24,7 +24,7 @@ No skipping stages or reopening terminal deals. Backward moves clear obsolete cu
 | Offer & Negotiation | 3 days | 10 days |
 | Under Contract | 3 days | 14 days |
 
-Days are calendar days in the assigned agent's timezone. All conditions are evaluated independently and retained for display. Terminal deals are excluded from attention scores.
+Days are calendar days in the assigned agent's timezone. All three demo identities use Eastern Time (`America/New_York`), including daylight saving. Date-only task/closing deadlines remain calendar dates and stored timestamps remain absolute instants. All conditions are evaluated independently and retained for display. Terminal deals are excluded from attention scores.
 
 Priority order, highest first:
 
@@ -39,7 +39,8 @@ Sort first by the strongest reason (in the order above), then earliest task or c
 
 - Each active deal has at most one pending action. Scheduling again updates that action and logs its old and new values. Completion records the time and leaves the deal without a pending action until one is set.
 - Stage changes, completed actions and agent notes count as meaningful activity. Scheduling or rescheduling alone does not reset inactivity. Notes are stored as plain text.
-- Quick Update saves the original note, optional explicit completion of the current action, and optional new action/date in one transaction. With neither task option selected, the pending task is unchanged. AI suggestions are review-only and cannot set priorities, complete tasks, move stages or write data. A date is left blank when not inferable from the note. Manual updates work without AI.
+- Quick Update saves the original note, optional explicit completion of the current action, optional new action/date, and optional reviewed stage/terms change in one transaction. With neither task option selected, the pending task is unchanged unless a terminal stage is approved. Same-stage edits support a revised agent offer during negotiation and confirmed contract amount or closing date under contract. Stage age changes only when the stage actually changes. A seller counteroffer is not the agent's offer.
+- The copilot receives the current stage, terms, pending action, local calendar date, timezone, and up to six recent activity descriptions (500 characters each). It extracts developments and blockers, suggests up to three alternative actions (only one may be scheduled), distinguishes stated deadlines from recommended ones, and recommends completion or a stage/terms update when supported by the new note. The agent chooses and edits recommendations before saving. Follow-up drafts can be copied or edited but are never sent or stored automatically. Manual updates work without AI; priority is unchanged.
 - Agents can read and edit only their assigned deals. Managers can read the whole pipeline and history but cannot edit. Demo user IDs are not authentication: do not use this system with real business data until authentication and authorization are implemented.
 - All writes and their activity records occur in the same database transaction. Deal row locks serialize concurrent mutations; the database also protects against duplicate pending tasks.
 

@@ -73,7 +73,7 @@ export interface StageChange {
   lostReason?: string;
 }
 
-type StageFields = Pick<Deal, 'stage' | 'offerAmount' | 'contractAmount' | 'closingDate' | 'lostReason'>;
+export type StageFields = Pick<Deal, 'stage' | 'offerAmount' | 'contractAmount' | 'closingDate' | 'lostReason'>;
 
 // A backward move clears obsolete current-stage values; the activity log retains the previous values.
 export function prepareStageChange(deal: StageFields, input: StageChange, today: string): StageFields {
@@ -97,4 +97,18 @@ export function prepareStageChange(deal: StageFields, input: StageChange, today:
     }
   }
   return next;
+}
+
+// An explicit update to existing terms must not silently change the deal stage.
+export function prepareDealChange(deal: StageFields, input: StageChange, today: string): StageFields {
+  if (input.to !== deal.stage) return prepareStageChange(deal, input, today);
+  requireActive(deal.stage);
+  const fields = { stage: deal.stage, offerAmount: deal.offerAmount, contractAmount: deal.contractAmount, closingDate: deal.closingDate, lostReason: deal.lostReason };
+  if (deal.stage === 'offer_negotiation' && input.offerAmount && !input.contractAmount && !input.closingDate && !input.lostReason) {
+    return { ...fields, offerAmount: requireMoney(input.offerAmount, 'Offer amount') };
+  }
+  if (deal.stage === 'under_contract' && !input.offerAmount && !input.lostReason && (input.contractAmount || input.closingDate)) {
+    return { ...fields, contractAmount: requireMoney(input.contractAmount ?? deal.contractAmount, 'Contract amount'), closingDate: requireDate(input.closingDate ?? deal.closingDate, 'Closing date') };
+  }
+  throw new WorkflowError('invalid', 'These terms cannot be edited in the current stage.');
 }

@@ -53,8 +53,10 @@ Deployment target: one Vercel project with `apps/web` as its Root Directory and 
 
 ### Optional AI suggestions
 
-Create an API key in [Google AI Studio](https://aistudio.google.com/api-keys) using a project on the free tier with billing disabled. Add `GEMINI_API_KEY` to `apps/web/.env.local` and restart the dev server. Flash-Lite interprets a note only when the agent requests a suggestion; no AI call occurs when saving an update. The original note is saved, not the AI summary. Manual entry remains available without the key or if the provider is unavailable.
+Use a developer API key from the [Claude Console](https://platform.claude.com/). Add `ANTHROPIC_API_KEY` to `apps/web/.env.local` and restart the dev server. Claude Haiku 5.5 reviews the new note with the current deal stage, terms, pending task and six recent activities only when the agent requests analysis. It suggests developments, blockers, alternative actions, possible completion and stage/terms changes, and a copyable follow-up draft. The agent selects and edits changes before saving; only the original note and approved changes persist. Manual entry remains available without the key or if the provider is unavailable.
 
-For Vercel, optionally configure the same server-side variable. This demo is unauthenticated, so anyone with access can request suggestions and use the project's quota. Keep billing disabled, use only synthetic notes (free-tier API inputs may be used by Google to improve its products), and leave the key unset on public deployments if quota abuse is a concern. No credentials belong in source control or `NEXT_PUBLIC_` variables.
+Run `npm run db:migrate` on existing demo databases to update the three demo user timezones to Eastern Time (`America/New_York`). This data migration does not change existing due dates, closing dates or timestamp values.
+
+Claude API requests may incur charges. Use only synthetic notes and keep the key unset on public Vercel deployments until authentication and cost controls are in place: anyone with access to this unauthenticated demo can request suggestions. Disable automatic credit reload and check your available API credits before testing. No credentials belong in source control or `NEXT_PUBLIC_` variables.
 
 No authentication is implemented yet. Only synthetic data will be used in the public demo.

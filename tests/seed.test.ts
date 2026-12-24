@@ -7,6 +7,11 @@ const now = new Date('2026-12-24T17:00:00Z');
 const seed = buildSeedData(source, now);
 
 describe('synthetic seed scenarios', () => {
+  it('uses Eastern calendar dates for all demo users', () => {
+    const midnight = buildSeedData(source, new Date('2026-12-25T05:30:00Z'));
+    expect(midnight.users.every((user) => user.timezone === 'America/New_York')).toBe(true);
+    expect(midnight.tasks.some((task) => task.dueDate === '2026-12-25')).toBe(true);
+  });
   it('keeps all 30 original property statuses and prices unchanged', () => {
     expect(seed.properties).toHaveLength(30);
     for (const p of seed.properties) {

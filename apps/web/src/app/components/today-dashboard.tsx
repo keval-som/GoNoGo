@@ -12,7 +12,7 @@ const groups: { priority: Priority; title: string; description: string }[] = [
 
 export function TodayDashboard({ rows, now }: { rows: AgentDeal[]; now: Date }) {
   const summary = summarizeToday(rows);
-  const date = new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: DEMO_AGENT.timezone }).format(now);
+  const date = new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: rows[0]?.agent.timezone ?? DEMO_AGENT.timezone }).format(now);
   return <Workspace active="today">
     <div className="page-heading">
       <div><p className="eyebrow">{date}</p><h1>Today, Daniel<span className="heading-dot">.</span></h1><p>{summary.active} active deals in your pipeline</p></div>

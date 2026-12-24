@@ -11,7 +11,6 @@ export const dynamic = 'force-dynamic';
 
 export default async function DealDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const today = calendarDate(new Date(), DEMO_AGENT.timezone);
   let rows;
   try { rows = await loadAgentDeals(); } catch { return <Unavailable active="pipeline" />; }
   const row = rows.find((item) => item.id === id);
@@ -19,15 +18,16 @@ export default async function DealDetail({ params }: { params: Promise<{ id: str
   let history;
   try { history = await getDealHistory(DEMO_AGENT.id, id); } catch { return <Unavailable active="pipeline" />; }
   const { deal, property, nextTask, attention } = row;
+  const today = calendarDate(new Date(), row.agent.timezone);
   const terminal = isTerminal(deal.stage);
-  const dates = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: row.agent.timezone });
+  const dates = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: row.agent.timezone, timeZoneName: 'short' });
   return <Workspace active="pipeline">
     <Link href="/pipeline" className="back-link">← Pipeline</Link>
     <div className="page-heading detail-heading"><div><p className="eyebrow">{STAGE_LABELS[deal.stage]}</p><h1>{property.address}</h1><p>{property.city}, {property.state} {property.zip} · {property.propertyType}</p></div></div>
     <div className="detail-layout">
       <div className="detail-main">
         {attention.reasons.length > 0 && <section className="detail-alert" aria-label="Attention reasons"><div className="tag-list">{attention.reasons.map((reason) => <PriorityTag key={reason} priority={attention.priority}>{REASON_LABELS[reason]}</PriorityTag>)}</div><p>{attention.idleDays} days since meaningful activity · {attention.stageDays} days in stage</p></section>}
-        {!terminal && <section className="detail-panel quick-update-panel"><h2>Quick Update</h2><QuickUpdateForm dealId={id} task={nextTask ? { id: nextTask.id, title: nextTask.title } : null} aiAvailable={Boolean(process.env.GEMINI_API_KEY)} /></section>}
+        {!terminal && <section className="detail-panel quick-update-panel"><h2>Quick Update</h2><QuickUpdateForm dealId={id} task={nextTask ? { id: nextTask.id, title: nextTask.title } : null} aiAvailable={Boolean(process.env.ANTHROPIC_API_KEY)} deal={{ stage: deal.stage, offerAmount: deal.offerAmount, contractAmount: deal.contractAmount, closingDate: deal.closingDate }} options={allowedTransitions(deal.stage).map((stage) => ({ value: stage, label: STAGE_LABELS[stage] }))} today={today} /></section>}
         {!terminal && <section className="detail-panel next-action-panel"><h2>Next action</h2><NextActionForm key={`${nextTask?.id ?? 'empty'}-${nextTask?.title ?? ''}-${nextTask?.dueDate ?? ''}`} dealId={id} task={nextTask ? { id: nextTask.id, title: nextTask.title, dueDate: nextTask.dueDate } : null} today={today} /></section>}
         {!terminal && <section className="detail-panel move-panel"><h2>Move deal</h2><StageForm key={deal.stage} dealId={id} options={allowedTransitions(deal.stage).map((stage) => ({ value: stage, label: STAGE_LABELS[stage] }))} offer={deal.offerAmount} contract={deal.contractAmount} closingDate={deal.closingDate} today={today} /></section>}
         {terminal && <section className="detail-panel notes-panel"><h2>Add a note</h2><NoteForm dealId={id} /></section>}

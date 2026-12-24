@@ -16,7 +16,7 @@ export default async function ManagerDeal({ params }: { params: Promise<{ id: st
   let history;
   try { history = await getDealHistory(DEMO_MANAGER.id, id); } catch { return <Unavailable active="team" />; }
   const { deal, property, nextTask, attention, agent } = row;
-  const dates = new Intl.DateTimeFormat('en-US', { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: agent.timezone });
+  const dates = new Intl.DateTimeFormat('en-US', { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: agent.timezone, timeZoneName: 'short' });
   return <Workspace active="team">
     <Link href="/manager/pipeline" className="back-link">← Team pipeline</Link>
     <div className="page-heading detail-heading"><div><p className="eyebrow">{STAGE_LABELS[deal.stage]} · {agent.name}</p><h1>{property.address}</h1><p>{property.city}, {property.state} {property.zip} · Read only</p></div></div>
