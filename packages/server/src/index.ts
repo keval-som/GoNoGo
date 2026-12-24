@@ -5,3 +5,5 @@ export { listProperties } from './properties';
 export * from './workflow';
 export * from './attention';
 export * from './deals';
+export * from './manager';
+export * from './quick-update';

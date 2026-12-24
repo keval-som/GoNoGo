@@ -38,10 +38,17 @@ Sort first by the strongest reason (in the order above), then earliest task or c
 ## Tasks, notes and roles
 
 - Each active deal has at most one pending action. Scheduling again updates that action and logs its old and new values. Completion records the time and leaves the deal without a pending action until one is set.
-- Stage changes, completed actions and agent notes count as meaningful activity. Scheduling or rescheduling alone does not reset inactivity. Notes are plain text; no AI interpretation is implemented in this phase.
+- Stage changes, completed actions and agent notes count as meaningful activity. Scheduling or rescheduling alone does not reset inactivity. Notes are stored as plain text.
+- Quick Update saves the original note, optional explicit completion of the current action, and optional new action/date in one transaction. With neither task option selected, the pending task is unchanged. AI suggestions are review-only and cannot set priorities, complete tasks, move stages or write data. A date is left blank when not inferable from the note. Manual updates work without AI.
 - Agents can read and edit only their assigned deals. Managers can read the whole pipeline and history but cannot edit. Demo user IDs are not authentication: do not use this system with real business data until authentication and authorization are implemented.
 - All writes and their activity records occur in the same database transaction. Deal row locks serialize concurrent mutations; the database also protects against duplicate pending tasks.
 
 ## Verification
 
-`npm test` covers transition rules, required values, demo roles, calendar boundaries and attention ordering. `npm run typecheck` checks the server services. Live Neon integration and the next phase's UI wiring remain to be verified.
+`npm test` covers transition rules, required values, demo roles, calendar boundaries, attention ordering and manager summary reconciliation. `npm run typecheck` checks the server services. Agent reads have been verified in the live local app; persistent writes remain to be verified.
+
+## Manager overview
+
+- Priya can see all 30 synthetic deals, stage counts and nominal deal value, including terminal outcomes. The active pipeline total excludes closed and lost deals. For leads/evaluation, value is original list price; negotiation uses the offer; under contract and closed use the contract amount; lost uses the last available contract, offer, or list price. These are deal values, not projected company revenue or a probability-weighted forecast.
+- Stuck and overdue counts use the same stage/time rules as the agent view, counting each applicable deal once. Manager intervention means urgent closing, overdue task, missing next action, stale or stuck; a routine action due today alone is not a management risk.
+- Agent workload shows active, urgent, stuck and overdue counts for each agent with assigned deals. Stage and agent filters lead to read-only deal details and the activity timeline. Demo role navigation is not authentication.

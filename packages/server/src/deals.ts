@@ -1,6 +1,7 @@
 import { activities, deals, getDb, properties, tasks, users } from '@gonogo/database';
 import { and, desc, eq } from 'drizzle-orm';
 import { assessAttention, compareAttention } from './attention';
+import { prepareQuickUpdate } from './quick-update';
 import { calendarDate, canEditDeal, canReadDeal, isTerminal, prepareStageChange, requireActive, requireDate, requiredText, STAGE_LABELS, WorkflowError, type StageChange } from './workflow';
 
 type Db = ReturnType<typeof getDb>;
@@ -77,29 +78,49 @@ export async function setNextAction(actorId: string, dealId: string, input: { ti
   return getDb().transaction(async (tx) => {
     const { actor, deal } = await lockOwnedDeal(tx, actorId, dealId);
     requireActive(deal.stage);
-    const [previous] = await tx.select().from(tasks).where(pendingFor(dealId));
-    if (previous?.title === title && previous.dueDate === dueDate) return previous;
-    const [task] = previous
-      ? await tx.update(tasks).set({ title, dueDate }).where(eq(tasks.id, previous.id)).returning()
-      : await tx.insert(tasks).values({ dealId, title, dueDate, createdAt: now }).returning();
-    await tx.insert(activities).values({ dealId, userId: actor.id, type: previous ? 'task_rescheduled' : 'task_scheduled', createdAt: now,
-      description: `Next action: ${title}`, metadata: { taskId: task.id, dueDate, previousTitle: previous?.title ?? null, previousDueDate: previous?.dueDate ?? null } });
-    // A scheduling edit is administrative; it must not hide an inactive deal.
-    await tx.update(deals).set({ updatedAt: now }).where(eq(deals.id, dealId));
-    return task;
+    return scheduleTask(tx, actor.id, dealId, title, dueDate, now);
   });
+}
+
+async function scheduleTask(tx: Tx, actorId: string, dealId: string, title: string, dueDate: string, now: Date) {
+  const [previous] = await tx.select().from(tasks).where(pendingFor(dealId));
+  if (previous?.title === title && previous.dueDate === dueDate) return previous;
+  const [task] = previous
+    ? await tx.update(tasks).set({ title, dueDate }).where(eq(tasks.id, previous.id)).returning()
+    : await tx.insert(tasks).values({ dealId, title, dueDate, createdAt: now }).returning();
+  await tx.insert(activities).values({ dealId, userId: actorId, type: previous ? 'task_rescheduled' : 'task_scheduled', createdAt: now,
+    description: `Next action: ${title}`, metadata: { taskId: task.id, dueDate, previousTitle: previous?.title ?? null, previousDueDate: previous?.dueDate ?? null } });
+  // A scheduling edit is administrative; it must not hide an inactive deal.
+  await tx.update(deals).set({ updatedAt: now }).where(eq(deals.id, dealId));
+  return task;
 }
 
 export async function completeNextAction(actorId: string, dealId: string, taskId: string, now = new Date()) {
   return getDb().transaction(async (tx) => {
     const { actor, deal } = await lockOwnedDeal(tx, actorId, dealId);
     requireActive(deal.stage);
-    const [task] = await tx.update(tasks).set({ status: 'completed', completedAt: now })
-      .where(and(pendingFor(dealId), eq(tasks.id, taskId))).returning();
-    if (!task) throw new WorkflowError('conflict', 'This task is no longer pending on the deal.');
-    await tx.insert(activities).values({ dealId, userId: actor.id, type: 'task_completed', createdAt: now,
-      description: `Completed: ${task.title}`, metadata: { taskId } });
+    return completeTask(tx, actor.id, dealId, taskId, now);
+  });
+}
+
+async function completeTask(tx: Tx, actorId: string, dealId: string, taskId: string, now: Date) {
+  const [task] = await tx.update(tasks).set({ status: 'completed', completedAt: now })
+    .where(and(pendingFor(dealId), eq(tasks.id, taskId))).returning();
+  if (!task) throw new WorkflowError('conflict', 'This task is no longer pending on the deal.');
+  await tx.insert(activities).values({ dealId, userId: actorId, type: 'task_completed', createdAt: now,
+    description: `Completed: ${task.title}`, metadata: { taskId } });
+  await tx.update(deals).set({ lastActivityAt: now, updatedAt: now }).where(eq(deals.id, dealId));
+  return task;
+}
+
+export async function saveQuickUpdate(actorId: string, dealId: string, input: Parameters<typeof prepareQuickUpdate>[0], now = new Date()) {
+  const { note, next, completeTaskId } = prepareQuickUpdate(input);
+  return getDb().transaction(async (tx) => {
+    const { actor, deal } = await lockOwnedDeal(tx, actorId, dealId);
+    requireActive(deal.stage);
+    if (completeTaskId) await completeTask(tx, actor.id, dealId, completeTaskId, now);
+    if (next) await scheduleTask(tx, actor.id, dealId, next.title, next.dueDate, now);
+    await tx.insert(activities).values({ dealId, userId: actor.id, type: 'note', description: note, createdAt: now });
     await tx.update(deals).set({ lastActivityAt: now, updatedAt: now }).where(eq(deals.id, dealId));
-    return task;
   });
 }

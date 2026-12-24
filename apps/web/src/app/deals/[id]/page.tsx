@@ -5,6 +5,7 @@ import { DEMO_AGENT, loadAgentDeals } from '@/lib/agent';
 import { currency, dateLabel, PriorityTag, REASON_LABELS } from '../../components/deal-display';
 import { Unavailable, Workspace } from '../../components/workspace';
 import { NextActionForm, NoteForm, StageForm } from './forms';
+import { QuickUpdateForm } from './quick-update';
 
 export const dynamic = 'force-dynamic';
 
@@ -26,9 +27,10 @@ export default async function DealDetail({ params }: { params: Promise<{ id: str
     <div className="detail-layout">
       <div className="detail-main">
         {attention.reasons.length > 0 && <section className="detail-alert" aria-label="Attention reasons"><div className="tag-list">{attention.reasons.map((reason) => <PriorityTag key={reason} priority={attention.priority}>{REASON_LABELS[reason]}</PriorityTag>)}</div><p>{attention.idleDays} days since meaningful activity · {attention.stageDays} days in stage</p></section>}
+        {!terminal && <section className="detail-panel quick-update-panel"><h2>Quick Update</h2><QuickUpdateForm dealId={id} task={nextTask ? { id: nextTask.id, title: nextTask.title } : null} aiAvailable={Boolean(process.env.GEMINI_API_KEY)} /></section>}
         {!terminal && <section className="detail-panel next-action-panel"><h2>Next action</h2><NextActionForm key={`${nextTask?.id ?? 'empty'}-${nextTask?.title ?? ''}-${nextTask?.dueDate ?? ''}`} dealId={id} task={nextTask ? { id: nextTask.id, title: nextTask.title, dueDate: nextTask.dueDate } : null} today={today} /></section>}
         {!terminal && <section className="detail-panel move-panel"><h2>Move deal</h2><StageForm key={deal.stage} dealId={id} options={allowedTransitions(deal.stage).map((stage) => ({ value: stage, label: STAGE_LABELS[stage] }))} offer={deal.offerAmount} contract={deal.contractAmount} closingDate={deal.closingDate} today={today} /></section>}
-        <section className="detail-panel notes-panel"><h2>Add a note</h2><NoteForm dealId={id} /></section>
+        {terminal && <section className="detail-panel notes-panel"><h2>Add a note</h2><NoteForm dealId={id} /></section>}
         <section className="detail-panel history-panel"><h2>Activity history</h2><ol className="activity-list">{history.length ? history.map(({ activity, author }) => <li key={activity.id}><span className="activity-dot" /><div><p>{activity.description.replaceAll('\u001a', '→')}</p><small>{author} · {dates.format(activity.createdAt)}</small></div></li>) : <li>No activity recorded.</li>}</ol></section>
       </div>
       <aside className="detail-side">

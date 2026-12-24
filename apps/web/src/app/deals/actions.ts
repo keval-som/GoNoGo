@@ -1,8 +1,8 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { addDealNote, changeDealStage, completeNextAction, setNextAction, STAGES, WorkflowError, type Stage } from '@gonogo/server';
-import { DEMO_AGENT } from '@/lib/agent';
+import { addDealNote, calendarDate, changeDealStage, completeNextAction, interpretNote, requireActive, requiredText, saveQuickUpdate, setNextAction, STAGES, WorkflowError, type NoteSuggestion, type Stage } from '@gonogo/server';
+import { DEMO_AGENT, loadAgentDeals } from '@/lib/agent';
 
 export type ActionState = { status: 'idle' | 'success' | 'error'; message: string };
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -17,6 +17,12 @@ export async function saveDealAction(dealId: string, _previous: ActionState, for
       case 'note':
         await addDealNote(DEMO_AGENT.id, dealId, field(form, 'note'));
         message = 'Note saved.'; break;
+      case 'quick-update': {
+        const completeTaskId = field(form, 'completeTaskId') || undefined;
+        if (completeTaskId && !uuid.test(completeTaskId)) throw new WorkflowError('invalid', 'Invalid task.');
+        await saveQuickUpdate(DEMO_AGENT.id, dealId, { note: field(form, 'note'), title: field(form, 'title'), dueDate: field(form, 'dueDate'), completeTaskId });
+        message = 'Update saved.'; break;
+      }
       case 'schedule':
         await setNextAction(DEMO_AGENT.id, dealId, { title: field(form, 'title'), dueDate: field(form, 'dueDate') });
         message = 'Next action saved.'; break;
@@ -42,5 +48,22 @@ export async function saveDealAction(dealId: string, _previous: ActionState, for
   revalidatePath('/');
   revalidatePath('/pipeline');
   revalidatePath(`/deals/${dealId}`);
+  revalidatePath('/manager');
+  revalidatePath('/manager/pipeline');
+  revalidatePath(`/manager/deals/${dealId}`);
   return { status: 'success', message };
+}
+
+export async function suggestDealNote(dealId: string, note: string): Promise<{ suggestion: NoteSuggestion } | { error: string }> {
+  if (!uuid.test(dealId)) return { error: 'Invalid deal.' };
+  if (!process.env.GEMINI_API_KEY) return { error: 'AI suggestions are not configured. You can save manually.' };
+  try {
+    const text = requiredText(note, 'Note', 4000);
+    const row = (await loadAgentDeals()).find((item) => item.id === dealId);
+    if (!row) throw new WorkflowError('not_found', 'Deal not found.');
+    requireActive(row.deal.stage);
+    return { suggestion: await interpretNote({ note: text, stage: row.deal.stage, today: calendarDate(new Date(), row.agent.timezone) }, process.env.GEMINI_API_KEY) };
+  } catch (error) {
+    return { error: error instanceof WorkflowError ? error.message : 'AI suggestion unavailable. Try again or save manually.' };
+  }
 }

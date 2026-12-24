@@ -19,11 +19,11 @@ export function PriorityTag({ priority, children }: { priority: Priority; childr
   return <span className={`priority-tag priority-${priority}`}><span className="status-dot" aria-hidden="true" />{children}</span>;
 }
 
-export function DealCard({ row, todayView = false }: { row: AgentDeal; todayView?: boolean }) {
+export function DealCard({ row, todayView = false, manager = false }: { row: AgentDeal; todayView?: boolean; manager?: boolean }) {
   const { deal, property, attention, nextTask } = row;
   const firstReason = attention.reasons[0];
   const title = todayView ? nextTask?.title ?? (firstReason === 'closing_missed' ? 'Confirm closing status' : 'Set next action') : property.address;
-  return <Link href={`/deals/${deal.id}`} prefetch={false} className={`deal-card ${todayView ? 'action-card' : ''} ${attention.priority}`}>
+  return <Link href={`${manager ? '/manager' : ''}/deals/${deal.id}`} prefetch={false} className={`deal-card ${todayView ? 'action-card' : ''} ${attention.priority}`}>
     <div className="deal-card-top">
       {firstReason ? <PriorityTag priority={attention.priority}>{REASON_LABELS[firstReason]}</PriorityTag> : <span className="muted-tag">{deal.stage === 'closed' || deal.stage === 'lost' ? STAGE_LABELS[deal.stage] : 'On track'}</span>}
       <span className="card-arrow" aria-hidden="true">→</span>
@@ -31,6 +31,7 @@ export function DealCard({ row, todayView = false }: { row: AgentDeal; todayView
     <h3>{title}</h3>
     <p className="deal-location">{todayView ? `${property.address} · ${property.city}, ${property.state}` : `${property.city}, ${property.state} · ${currency(property.listPrice)}`}</p>
     <div className="deal-card-meta">
+      {manager && <span className="assigned-agent">{row.agent.name}</span>}
       {todayView && <span>{STAGE_LABELS[deal.stage]}</span>}
       {nextTask && <span className={attention.reasons.includes('task_overdue') ? 'overdue-text' : ''}>Due {dateLabel(nextTask.dueDate)}</span>}
       {deal.stage === 'under_contract' && deal.closingDate && <span>Closes {dateLabel(deal.closingDate)}</span>}
