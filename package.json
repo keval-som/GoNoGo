@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "workspaces": ["apps/*", "packages/*"],
-  "engines": { "node": ">=20.9.0" },
+  "engines": { "node": "24.x || 26.x" },
   "scripts": {
     "dev": "npm run dev --workspace @gonogo/web",
     "build": "npm run build --workspace @gonogo/web",

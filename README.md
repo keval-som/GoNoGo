@@ -10,7 +10,7 @@ Phase 1: Next.js application foundation. Database, workflow, AI, and manager das
 
 ## Getting started
 
-Prerequisites: Node.js 20.9+ (a currently supported LTS release is recommended) and npm.
+Prerequisites: Node.js 24.x or 26.x and npm. Older Node releases may fail to load the installed Tailwind CSS dependencies.
 
 ```sh
 npm install
