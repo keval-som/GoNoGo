@@ -1,0 +1,8 @@
+{
+  "name": "@gonogo/server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "dependencies": { "@gonogo/shared": "0.1.0", "server-only": "0.0.1" }
+}
