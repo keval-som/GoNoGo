@@ -6,7 +6,7 @@ Mobile-first deal management for real estate acquisition agents and their manage
 
 ## Development status
 
-Phase 2 in progress: the Next.js foundation, database schema, seed logic, and property API are implemented. Database migration and live verification are pending. Workflow, AI, and manager dashboard are not implemented yet. The original challenge is preserved in [CHALLENGE.md](CHALLENGE.md), with its [track brief](tracks/02-agent-pipeline.md), synthetic data, and submission templates intact.
+Phase 4: the agent's mobile-first Today dashboard, pipeline and deal detail UI are implemented on top of the database and server-side workflow services. The migration and seed were reported successful locally; live integration verification is pending. The [workflow rules](docs/workflow.md) define transitions, role boundaries, tasks, and deterministic priorities. AI and the manager dashboard are not implemented yet. The original challenge is preserved in [CHALLENGE.md](CHALLENGE.md), with its [track brief](tracks/02-agent-pipeline.md), synthetic data, and submission templates intact.
 
 ## Getting started
 
@@ -17,7 +17,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000. The health endpoint at http://localhost:3000/api/health reports application liveness only, not database readiness.
+Open http://localhost:3000 for Daniel's daily brief, or http://localhost:3000/pipeline for his deals. Open a deal to edit its next action, stage or notes. The app currently uses a fixed synthetic demo agent; it is not authenticated. The health endpoint at http://localhost:3000/api/health reports application liveness only, not database readiness.
 
 ### Database setup
 
@@ -44,7 +44,7 @@ npm test
 ## Architecture
 
 - `apps/web`: Next.js App Router, React, TypeScript, Tailwind CSS, and API routes.
-- `packages/server`: business services (initially process liveness).
+- `packages/server`: business services, workflow, and attention rules.
 - `packages/shared`: common types and constants.
 - `packages/database`: Drizzle schema, Neon connection, migrations, and seed scripts.
 - `data`: original synthetic properties; unchanged.
