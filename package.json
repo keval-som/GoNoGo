@@ -11,10 +11,15 @@
     "lint": "npm run lint --workspace @gonogo/web",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p apps/web/tsconfig.json",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "drizzle-kit migrate",
+    "db:seed": "node --env-file-if-exists=apps/web/.env.local --import tsx packages/database/src/seed.ts"
   },
   "devDependencies": {
     "@types/node": "^20.17.0",
+    "drizzle-kit": "^0.31.11",
+    "tsx": "^4.20.0",
     "typescript": "^5.9.3",
     "vite": "^6.4.0",
     "vitest": "^3.2.4"

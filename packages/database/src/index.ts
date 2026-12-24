@@ -1,2 +1,4 @@
-// Database schema and connection will be added in Phase 2.
-export {};
+import 'server-only';
+
+export { getDb } from './connection';
+export * from './schema';
