@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PgDialect } from 'drizzle-orm/pg-core';
 import type { SQL } from 'drizzle-orm';
 import { aiUsage } from '../packages/database/src/schema';
@@ -17,7 +17,8 @@ vi.mock('@gonogo/database', async () => ({
 }));
 
 describe('shared AI budget', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => { vi.clearAllMocks(); vi.stubEnv('AI_LIMITS_DISABLED', 'false'); });
+  afterEach(() => { vi.unstubAllEnvs(); });
 
   it('uses a conditional atomic upsert with UTC day rollover and both budget limits', async () => {
     returning.mockResolvedValue([{ scope: 'demo' }]);
@@ -37,6 +38,14 @@ describe('shared AI budget', () => {
   it('rejects a reservation when the conditional update returns no row', async () => {
     returning.mockResolvedValue([]);
     await expect(reserveAiRequest()).rejects.toMatchObject({ code: 'limit' });
+  });
+
+  it('continues counting attempts without enforcing limits when explicitly disabled', async () => {
+    vi.stubEnv('AI_LIMITS_DISABLED', 'true');
+    returning.mockResolvedValue([{ scope: 'demo' }]);
+    await reserveAiRequest();
+    expect(insert).toHaveBeenCalledOnce();
+    expect(conflict).toHaveBeenCalledWith(expect.objectContaining({ setWhere: undefined }));
   });
 
   it('propagates database failure rather than allowing unmetered requests', async () => {

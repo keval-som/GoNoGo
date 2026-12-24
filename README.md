@@ -59,6 +59,8 @@ Run `npm run db:migrate` on existing demo databases to update the three demo use
 
 Apply `npm run db:migrate` again to create the shared `ai_usage` quota table. Each configured database permits up to 10 AI attempts per UTC calendar day and 100 attempts total, including failed provider requests. All callers and deployments sharing that database share the same budget; it does not reset on restart or redeployment. An unavailable quota table or exhausted budget blocks AI requests, not manual updates. No IP addresses or notes are stored in the quota table.
 
+For a temporary demo, set `AI_LIMITS_DISABLED=true` in `apps/web/.env.local` or the Vercel environment. Attempts are still recorded, but neither request cap is enforced. Remove the variable or set it to `false` after recording; prior usage is retained. Do not leave an uncapped public deployment running with a paid API key.
+
 Claude API requests may incur charges; these request limits are not a monetary spending cap. Disable automatic credit reload, check available API credits and use a provider-side spending limit if available. Leave the API key unset on public Vercel deployments unless you explicitly choose to expose the limited AI demo. Anyone with access can exhaust the shared quota or edit Daniel's synthetic deals; real business data must not be used. No credentials belong in source control or `NEXT_PUBLIC_` variables.
 
 No authentication is implemented yet. Only synthetic data will be used in the public demo.
