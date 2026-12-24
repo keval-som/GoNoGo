@@ -15,6 +15,13 @@
       "when": 1798144334735,
       "tag": "0001_demo_eastern_timezone",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798148426926,
+      "tag": "0002_ai_usage_budget",
+      "breakpoints": true
     }
   ]
 }

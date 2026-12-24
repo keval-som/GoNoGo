@@ -70,6 +70,13 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 .count-urgent { color: #97372e; background: #fce9e4; }
 .count-important { color: #895b13; background: #f7edcf; }
 .card-list { display: grid; gap: 9px; }
+.more-actions { margin-top: 7px; }
+.more-actions summary, .review-details summary { min-height: 44px; display: list-item; padding: 12px 4px; cursor: pointer; color: var(--green); font-size: 13px; font-weight: 650; }
+.more-actions[open] summary, .review-details[open] summary { margin-bottom: 5px; }
+.review-details { border-top: 1px solid var(--line); }
+.review-details > div { margin-bottom: 8px; }
+.quick-save-bar { display: grid; gap: 5px; padding: 8px 0; background: #fff; }
+.quick-save-bar button { width: 100%; }
 .deal-card { min-width: 0; display: block; padding: 13px 14px; border: 1px solid var(--line); background: #fff; border-radius: 12px; transition: border-color .14s, background .14s; overflow-wrap: anywhere; }
 .deal-card:hover { border-color: #96b09c; background: #fcfdfb; }
 .action-card { border-left: 3px solid #719b76; }
@@ -189,6 +196,20 @@ input:not([type='hidden']), textarea, select { width: 100%; min-width: 0; min-he
 .manager-next-title { font-size: 17px; font-weight: 650; margin-bottom: 5px; }
 .manager-overdue { color: #9b352e; font-size: 13px; font-weight: 650; }
 .history-values { color: #356747 !important; }
+@media (max-width: 767px) {
+  .workspace-main { padding-top: 16px; }
+  .page-heading { margin-bottom: 14px; }
+  .daily-brief { padding: 15px 14px; margin-bottom: 18px; border-radius: 14px; }
+  .brief-metrics { margin-top: 12px; padding-top: 12px; }
+  .metric-number { font-size: 28px; }
+  .attention-list, .today-layout { gap: 17px; }
+  .action-card { padding: 10px 12px; }
+  .action-card .deal-card-top { margin-bottom: 5px; }
+  .action-card .deal-card-meta { margin-top: 6px; }
+  .quick-save-bar.has-note { position: sticky; bottom: calc(61px + env(safe-area-inset-bottom)); z-index: 5; border-top: 1px solid var(--line); }
+  .quick-update-panel input, .quick-update-panel select, .quick-update-panel textarea { scroll-margin-bottom: 150px; }
+  .manager-risk-panel { order: -1; }
+}
 @media (min-width: 640px) {
   .header-inner { padding: 12px 28px; min-height: 70px; }
   .workspace-main { padding: 32px 28px calc(92px + env(safe-area-inset-bottom)); }

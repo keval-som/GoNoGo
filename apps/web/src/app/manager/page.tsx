@@ -41,7 +41,7 @@ export default async function Manager() {
         </section>
       </div>
       <section className="manager-risk-panel"><div className="section-heading"><div><h2>Needs intervention <span className="section-count count-urgent">{summary.atRisk}</span></h2><p>Deadlines, stalled deals and missed follow-ups</p></div></div>
-        {risk.length ? <><div className="card-list">{risk.slice(0, 5).map((row) => <DealCard key={row.id} row={row} manager todayView />)}</div><Link href="/manager/pipeline?filter=risk" className="button secondary manager-all-risk">View all {risk.length} at-risk deals →</Link></> : <section className="empty-panel"><h2>No intervention needed</h2><p>There are no active deals with risk flags.</p></section>}
+        {risk.length ? <><div className="card-list">{risk.slice(0, 3).map((row) => <DealCard key={row.id} row={row} manager todayView />)}</div><Link href="/manager/pipeline?filter=risk" className="button secondary manager-all-risk">View all {risk.length} at-risk deals →</Link></> : <section className="empty-panel"><h2>No intervention needed</h2><p>There are no active deals with risk flags.</p></section>}
       </section>
     </div>
   </Workspace>;

@@ -31,9 +31,11 @@ export function TodayDashboard({ rows, now }: { rows: AgentDeal[]; now: Date }) 
         {groups.map((group) => {
           const items = rows.filter((row) => row.attention.priority === group.priority);
           if (!items.length) return null;
+          const visible = group.priority === 'urgent' ? 3 : 2;
           return <section className="attention-group" key={group.priority} aria-label={group.title}>
             <div className="section-heading"><div><h2>{group.title} <span className={`section-count count-${group.priority}`}>{items.length}</span></h2><p>{group.description}</p></div></div>
-            <div className="card-list">{items.map((row) => <DealCard row={row} todayView key={row.id} />)}</div>
+            <div className="card-list">{items.slice(0, visible).map((row) => <DealCard row={row} todayView key={row.id} />)}</div>
+            {items.length > visible && <details className="more-actions"><summary>{items.length - visible} more {group.priority === 'urgent' ? 'urgent deals' : 'deals'}</summary><div className="card-list">{items.slice(visible).map((row) => <DealCard row={row} todayView key={row.id} />)}</div></details>}
           </section>;
         })}
         {!summary.needsAttention && <section className="empty-panel"><span className="empty-symbol" aria-hidden="true">✓</span><h2>Nothing needs attention</h2><p>All active deals are on track. Review your pipeline for upcoming actions.</p><Link href="/pipeline" className="button primary">Open pipeline</Link></section>}

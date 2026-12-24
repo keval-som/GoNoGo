@@ -16,6 +16,14 @@ export const users = pgTable('users', {
   timezone: text('timezone').notNull(),
 });
 
+// Shared demo budget, independent of browser identity or serverless instance.
+export const aiUsage = pgTable('ai_usage', {
+  scope: text('scope').primaryKey(),
+  day: date('day').notNull(),
+  dailyCount: integer('daily_count').notNull(),
+  totalCount: integer('total_count').notNull(),
+}, (table) => [check('ai_usage_counts_valid', sql`${table.dailyCount} >= 0 AND ${table.totalCount} >= ${table.dailyCount}`)]);
+
 export const properties = pgTable('properties', {
   id: text('id').primaryKey(),
   address: text('address').notNull(),

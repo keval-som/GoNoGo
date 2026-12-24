@@ -22,14 +22,15 @@ export function PriorityTag({ priority, children }: { priority: Priority; childr
 export function DealCard({ row, todayView = false, manager = false }: { row: AgentDeal; todayView?: boolean; manager?: boolean }) {
   const { deal, property, attention, nextTask } = row;
   const firstReason = attention.reasons[0];
-  const title = todayView ? nextTask?.title ?? (firstReason === 'closing_missed' ? 'Confirm closing status' : 'Set next action') : property.address;
+  const title = todayView ? (firstReason === 'closing_missed' ? 'Confirm closing status' : nextTask?.title ?? (firstReason === 'closing_soon' ? 'Confirm closing readiness' : 'Set next action')) : property.address;
+  const price = deal.contractAmount ? `Contract ${currency(deal.contractAmount)}` : deal.offerAmount ? `Offer ${currency(deal.offerAmount)}` : `List ${currency(property.listPrice)}`;
   return <Link href={`${manager ? '/manager' : ''}/deals/${deal.id}`} prefetch={false} className={`deal-card ${todayView ? 'action-card' : ''} ${attention.priority}`}>
     <div className="deal-card-top">
       {firstReason ? <PriorityTag priority={attention.priority}>{REASON_LABELS[firstReason]}</PriorityTag> : <span className="muted-tag">{deal.stage === 'closed' || deal.stage === 'lost' ? STAGE_LABELS[deal.stage] : 'On track'}</span>}
       <span className="card-arrow" aria-hidden="true">→</span>
     </div>
     <h3>{title}</h3>
-    <p className="deal-location">{todayView ? `${property.address} · ${property.city}, ${property.state}` : `${property.city}, ${property.state} · ${currency(property.listPrice)}`}</p>
+    <p className="deal-location">{todayView ? `${property.address} · ${property.city}, ${property.state}` : `${property.city}, ${property.state} · ${price}`}</p>
     <div className="deal-card-meta">
       {manager && <span className="assigned-agent">{row.agent.name}</span>}
       {todayView && <span>{STAGE_LABELS[deal.stage]}</span>}

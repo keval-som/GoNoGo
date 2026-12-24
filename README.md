@@ -6,7 +6,7 @@ Mobile-first deal management for real estate acquisition agents and their manage
 
 ## Development status
 
-Phase 6: the mobile-first agent workspace, read-only manager dashboard and review-before-save Quick Update are implemented. Live agent reads were verified locally; database writes and live AI requests still require integration verification. The [workflow rules](docs/workflow.md) define transitions, role boundaries, tasks, deterministic priorities and manager metrics. The original challenge is preserved in [CHALLENGE.md](CHALLENGE.md), with its [track brief](tracks/02-agent-pipeline.md), synthetic data, and submission templates intact.
+Phases 8–9: the mobile-first workspace now prioritizes fewer visible actions, provides a compact AI review and labels pipeline prices by their meaning. The server reserves a shared AI usage budget before each provider request. Local end-to-end testing in Phase 7 verified a live Claude suggestion, persistence to Neon and manager reconciliation. The quota migration must be applied before live AI testing; production deployment remains unverified. The [workflow rules](docs/workflow.md) define transitions, role boundaries, tasks, deterministic priorities and manager metrics. The original challenge is preserved in [CHALLENGE.md](CHALLENGE.md), with its [track brief](tracks/02-agent-pipeline.md), synthetic data, and submission templates intact.
 
 ## Getting started
 
@@ -57,6 +57,8 @@ Use a developer API key from the [Claude Console](https://platform.claude.com/).
 
 Run `npm run db:migrate` on existing demo databases to update the three demo user timezones to Eastern Time (`America/New_York`). This data migration does not change existing due dates, closing dates or timestamp values.
 
-Claude API requests may incur charges. Use only synthetic notes and keep the key unset on public Vercel deployments until authentication and cost controls are in place: anyone with access to this unauthenticated demo can request suggestions. Disable automatic credit reload and check your available API credits before testing. No credentials belong in source control or `NEXT_PUBLIC_` variables.
+Apply `npm run db:migrate` again to create the shared `ai_usage` quota table. Each configured database permits up to 10 AI attempts per UTC calendar day and 100 attempts total, including failed provider requests. All callers and deployments sharing that database share the same budget; it does not reset on restart or redeployment. An unavailable quota table or exhausted budget blocks AI requests, not manual updates. No IP addresses or notes are stored in the quota table.
+
+Claude API requests may incur charges; these request limits are not a monetary spending cap. Disable automatic credit reload, check available API credits and use a provider-side spending limit if available. Leave the API key unset on public Vercel deployments unless you explicitly choose to expose the limited AI demo. Anyone with access can exhaust the shared quota or edit Daniel's synthetic deals; real business data must not be used. No credentials belong in source control or `NEXT_PUBLIC_` variables.
 
 No authentication is implemented yet. Only synthetic data will be used in the public demo.

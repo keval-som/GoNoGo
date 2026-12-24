@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { addDealNote, calendarDate, changeDealStage, completeNextAction, getDealHistory, interpretNote, requireActive, requiredText, saveQuickUpdate, setNextAction, STAGES, WorkflowError, type NoteSuggestion, type Stage } from '@gonogo/server';
+import { addDealNote, calendarDate, changeDealStage, completeNextAction, getDealHistory, interpretNote, requireActive, requiredText, reserveAiRequest, saveQuickUpdate, setNextAction, STAGES, WorkflowError, type NoteSuggestion, type Stage } from '@gonogo/server';
 import { DEMO_AGENT, loadAgentDeals } from '@/lib/agent';
 
 export type ActionState = { status: 'idle' | 'success' | 'error'; message: string };
@@ -9,7 +9,7 @@ const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const field = (form: FormData, name: string) => { const value = form.get(name); return typeof value === 'string' ? value : ''; };
 
 export async function saveDealAction(dealId: string, _previous: ActionState, form: FormData): Promise<ActionState> {
-  if (!uuid.test(dealId)) return { status: 'error', message: 'Invalid deal.' };
+  if (typeof dealId !== 'string' || !uuid.test(dealId) || !(form instanceof FormData)) return { status: 'error', message: 'Invalid update.' };
   const intent = field(form, 'intent');
   let message: string;
   try {
@@ -59,7 +59,7 @@ export async function saveDealAction(dealId: string, _previous: ActionState, for
 }
 
 export async function suggestDealNote(dealId: string, note: string): Promise<{ suggestion: NoteSuggestion; reviewedStage: Stage; reviewedTaskId: string | null; reviewedTaskTitle: string | null } | { error: string }> {
-  if (!uuid.test(dealId)) return { error: 'Invalid deal.' };
+  if (typeof dealId !== 'string' || !uuid.test(dealId)) return { error: 'Invalid deal.' };
   if (!process.env.ANTHROPIC_API_KEY) return { error: 'AI suggestions are not configured. You can save manually.' };
   try {
     const text = requiredText(note, 'Note', 4000);
@@ -69,7 +69,7 @@ export async function suggestDealNote(dealId: string, note: string): Promise<{ s
     const history = (await getDealHistory(DEMO_AGENT.id, dealId, 6)).map(({ activity }) => ({ date: calendarDate(activity.createdAt, row.agent.timezone), type: activity.type, description: activity.description.slice(0, 500) }));
     return { reviewedStage: row.deal.stage, reviewedTaskId: row.nextTask?.id ?? null, reviewedTaskTitle: row.nextTask?.title ?? null, suggestion: await interpretNote({ note: text, stage: row.deal.stage, timezone: row.agent.timezone, today: calendarDate(new Date(), row.agent.timezone),
       pendingAction: row.nextTask ? { title: row.nextTask.title, dueDate: row.nextTask.dueDate } : null,
-      offerAmount: row.deal.offerAmount, contractAmount: row.deal.contractAmount, closingDate: row.deal.closingDate, history }, process.env.ANTHROPIC_API_KEY) };
+      offerAmount: row.deal.offerAmount, contractAmount: row.deal.contractAmount, closingDate: row.deal.closingDate, history }, process.env.ANTHROPIC_API_KEY, reserveAiRequest) };
   } catch (error) {
     return { error: error instanceof WorkflowError ? error.message : 'AI suggestion unavailable. Try again or save manually.' };
   }

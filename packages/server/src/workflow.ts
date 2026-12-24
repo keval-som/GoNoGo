@@ -19,7 +19,7 @@ const transitions: Record<Stage, readonly Stage[]> = {
 };
 
 export class WorkflowError extends Error {
-  constructor(public readonly code: 'invalid' | 'forbidden' | 'not_found' | 'conflict', message: string) {
+  constructor(public readonly code: 'invalid' | 'forbidden' | 'not_found' | 'conflict' | 'limit', message: string) {
     super(message);
     this.name = 'WorkflowError';
   }
